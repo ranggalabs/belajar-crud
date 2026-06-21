@@ -1,63 +1,104 @@
 <?php
+// Meng-include file koneksi.php agar script ini dapat mengakses database
 include 'koneksi.php';
 
+// Deklarasi variabel-variabel awal (kosong) untuk menampung inputan form nanti
 $nim        = "";
 $nama       = "";
 $alamat     = "";
 $fakultas   = "";
+// Variabel untuk menampung pesan notifikasi sukses atau error
 $sukses     = "";
 $error      = "";
 
+// Menangkap aksi/operasi dari URL (GET parameter 'op'). 'op' menandakan operasi apa yang berjalan (misal: 'edit' atau 'delete')
 if (isset($_GET['op'])) {
     $op = $_GET['op'];
 } else {
     $op = "";
 }
 
+// ==========================================
+// BLOK KODE UNTUK DELETE DATA (MENGHAPUS)
+// ==========================================
 if($op == 'delete'){
+    // Menangkap 'id' dari URL (Contoh: index.php?op=delete&id=5)
     $id         = $_GET['id'];
+    
+    // Menuliskan Query SQL untuk menghapus data berdasarkan ID
     $sql1       = "delete from mahasiswa where id = '$id'";
-    $q1         = mysqli_query($koneksi,$sql1);
+    // Mengeksekusi/menjalankan query SQL ke database
+    $q1         = mysqli_query($koneksi, $sql1);
+    
+    // Mengecek apakah proses hapus tadi berhasil di database
     if($q1){
-        $sukses = "Berhasil hapus data";
+        $sukses = "Berhasil hapus data"; // Pesan jika berhasil
     }else{
-        $error  = "Gagal melakukan delete data";
+        $error  = "Gagal melakukan delete data"; // Pesan jika gagal
     }
 }
 
+// ==========================================
+// BLOK KODE UNTUK MENAMPILKAN DATA DI FORM SAAT DIKLIK TOMBOL EDIT
+// ==========================================
 if ($op == 'edit') {
+    // Menangkap 'id' yang akan diedit dari URL
     $id         = $_GET['id'];
+    
+    // Query SQL untuk mengambil 1 baris data spesifik berdasarkan ID
     $sql1       = "select * from mahasiswa where id = '$id'";
     $q1         = mysqli_query($koneksi, $sql1);
+    
+    // Mengubah hasil query database menjadi bentuk Array agar datanya bisa diakses di PHP
     $r1         = mysqli_fetch_array($q1);
+    
+    // Memasukkan data dari Array tersebut ke dalam variabel, 
+    // variabel-variabel ini nantinya akan di-echo (ditampilkan) sebagai value (nilai bawaan) ke dalam form HTML di bawah
     $nim        = $r1['nim'];
     $nama       = $r1['nama'];
     $alamat     = $r1['alamat'];
     $fakultas   = $r1['fakultas'];
 
+    // Validasi sederhana, jika variabel $nim tidak ada nilainya berarti data dengan ID tersebut tidak ditemukan
     if ($nim == '') {
         $error = "Data tidak ditemukan";
     }
 }
 
-if (isset($_POST['simpan'])) { //untuk create dan update
+// ==========================================
+// BLOK KODE UNTUK CREATE & UPDATE DATA (SAAT TOMBOL SIMPAN DIKLIK)
+// ==========================================
+// isset($_POST['simpan']) mengecek apakah ada aksi kirim (submit) data dari form HTML dengan method POST
+if (isset($_POST['simpan'])) { 
+    // Menangkap data-data yang diketikkan user pada form input HTML
     $nim        = $_POST['nim'];
     $nama       = $_POST['nama'];
     $alamat     = $_POST['alamat'];
     $fakultas   = $_POST['fakultas'];
 
+    // Mengecek apakah semua inputan formulir sudah diisi (tidak ada yang kosong)
     if ($nim && $nama && $alamat && $fakultas) {
-        if ($op == 'edit') { //untuk update
+        
+        // Memeriksa apakah ini aksi UPDATE data (kondisi URL op=edit) atau CREATE data baru
+        if ($op == 'edit') { // ---> JIKA PROSES UPDATE DATA LAMA
+            // Query SQL untuk mengupdate/merubah data berdasarkan ID
             $sql1       = "update mahasiswa set nim = '$nim', nama='$nama', alamat = '$alamat', fakultas='$fakultas' where id = '$id'";
+            // Eksekusi query
             $q1         = mysqli_query($koneksi, $sql1);
+            
+            // Cek sukses tidaknya proses update
             if ($q1) {
                 $sukses = "Data berhasil diupdate";
             } else {
                 $error  = "Data gagal diupdate";
             }
-        } else { //untuk insert
+        } else { // ---> JIKA PROSES CREATE/INSERT DATA BARU
+            // Query SQL untuk memasukkan data baru ke dalam tabel 'mahasiswa'
             $sql1   = "insert into mahasiswa(nim, nama, alamat, fakultas) values ('$nim','$nama','$alamat','$fakultas')";
+            // Eksekusi query
             $q1     = mysqli_query($koneksi, $sql1);
+            
+            // Cek sukses tidaknya proses penambahan data
             if ($q1) {
                 $sukses     = "Berhasil memasukan data baru";
             } else {
@@ -65,6 +106,7 @@ if (isset($_POST['simpan'])) { //untuk create dan update
             }
         }
     } else {
+        // Pesan jika masih ada kolom form yang belum diisi oleh user
         $error = "Silakan masukan semua data";
     }
 }
